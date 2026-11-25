@@ -35,7 +35,7 @@ export const useGlobalState = createGlobalState(
             randomSubdomainDomains: [],
             /** @type {Array<{label: string, value: string}>} */
             domains: [],
-            copyright: 'Dream Hunter',
+            copyright: "XUWU's Post Office",
             cfTurnstileSiteKey: '',
             enableWebhook: false,
             isS3Enabled: false,
