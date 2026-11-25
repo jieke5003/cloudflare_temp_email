@@ -1,0 +1,41 @@
+name: Brand Patch
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch branding defaults
+        run: |
+          cat > /tmp/patch.js <<'EOF'
+          const fs = require('fs')
+          const BRAND = "XUWU's Post Office"
+          function rep(path, from, to) {
+            const s = fs.readFileSync(path, 'utf8')
+            if (!s.includes(from)) {
+              console.log('SKIP (already patched or missing): ' + path + ' :: ' + from)
+              return
+            }
+            fs.writeFileSync(path, s.split(from).join(to))
+            console.log('PATCHED: ' + path)
+          }
+          rep('frontend/src/store/index.js', "copyright: 'Dream Hunter'", 'copyright: "' + BRAND + '"')
+          rep('frontend/src/i18n/message-registry.ts', '"en": "Cloudflare Temp Email"', '"en": "' + BRAND + '"')
+          rep('frontend/src/i18n/message-registry.ts', '"zh": "Cloudflare 涓存椂閭欢"', '"zh": "' + BRAND + '"')
+          rep('frontend/index.html', '<title>Temp Email</title>', '<title>' + BRAND + '</title>')
+          rep('frontend/index.html', 'content="Temp Email"', 'content="' + BRAND + '"')
+          EOF
+          node /tmp/patch.js
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet; then
+            echo "no changes to commit"
+          else
+            git commit -am "chore: set branding defaults to XUWU's Post Office"
+            git push
+          fi
