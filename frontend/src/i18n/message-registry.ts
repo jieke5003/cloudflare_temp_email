@@ -652,7 +652,7 @@ export const MESSAGE_REGISTRY = {
     },
     "title": {
       "en": "XUWU's Post Office",
-      "zh": "Cloudflare 临时邮件"
+      "zh": "XUWU's Post Office"
     },
     "userCenter": {
       "en": "User Center",
