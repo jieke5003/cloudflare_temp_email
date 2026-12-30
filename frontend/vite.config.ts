@@ -79,9 +79,9 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
       },
       manifest: {
-        name: 'Temp Email',
-        short_name: 'Temp Email',
-        description: 'Temp Email - Temporary Email',
+        name: "XUWU's Post Office",
+        short_name: "XUWU's Post Office",
+        description: "XUWU's Post Office",
         theme_color: '#ffffff',
         icons: [
           {

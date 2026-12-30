@@ -2,7 +2,7 @@ name: Upstream Sync
 
 on:
   schedule:
-    - cron: "0 0 * * 1"
+    - cron: "0 0 * * *"
   workflow_dispatch:
 
 jobs:
@@ -14,7 +14,85 @@ jobs:
       contents: write
 
     steps:
-      - name: Sync upstream changes
-        run: gh repo sync ${{ github.repository }} --source dreamhunter2333/cloudflare_temp_email --branch main
-        env:
-          GH_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN || secrets.GITHUB_TOKEN }}
+      - name: Checkout fork main
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.UPSTREAM_SYNC_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Fetch upstream main
+        run: |
+          set -euo pipefail
+          git remote add upstream https://github.com/dreamhunter2333/cloudflare_temp_email.git
+          git fetch --no-tags upstream main
+          echo "fork:     $(git rev-parse HEAD)"
+          echo "upstream: $(git rev-parse upstream/main)"
+
+      - name: Merge upstream main (keep local changes)
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "Already up to date with upstream."
+            exit 0
+          fi
+
+          if git merge --no-edit upstream/main; then
+            echo "Merged cleanly."
+            exit 0
+          fi
+
+          echo "Merge produced conflicts. Resolving known files; anything else aborts safely."
+          conflicted=$(git diff --name-only --diff-filter=U)
+          echo "$conflicted"
+
+          for f in $conflicted; do
+            case "$f" in
+              frontend/index.html|frontend/src/store/index.js|frontend/src/store/index.ts|frontend/src/i18n/message-registry.ts|frontend/src/i18n/locales/source/*.ts|frontend/vite.config.ts)
+                # Take upstream's version; branding is re-applied by .github/scripts/apply-branding.mjs
+                if git cat-file -e ":3:$f" 2>/dev/null; then
+                  git checkout --theirs -- "$f"
+                  git add -- "$f"
+                  echo "resolved with upstream: $f"
+                else
+                  git rm -f -- "$f"
+                  echo "kept upstream deletion: $f"
+                fi
+                ;;
+              .github/workflows/sync.yaml)
+                # Keep this hardened workflow even if upstream edits its sync workflow
+                git checkout --ours -- "$f"
+                git add -- "$f"
+                echo "kept our workflow: $f"
+                ;;
+              *)
+                echo "Unresolved conflict in $f; aborting sync without overwriting anything."
+                git merge --abort || true
+                exit 1
+                ;;
+            esac
+          done
+
+          if [ -n "$(git ls-files -u)" ]; then
+            echo "Unmerged files remain; aborting sync without overwriting anything."
+            git merge --abort || true
+            exit 1
+          fi
+          git commit --no-edit
+
+      - name: Re-apply XUWU's Post Office branding
+        run: node .github/scripts/apply-branding.mjs
+
+      - name: Commit branding and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet || ! git diff --cached --quiet; then
+            git add -A
+            git commit -m "chore: keep XUWU's Post Office branding after upstream sync"
+          fi
+          git push origin HEAD:main
