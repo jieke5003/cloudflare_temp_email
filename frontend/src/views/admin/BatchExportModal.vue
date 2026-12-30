@@ -1,6 +1,15 @@
-<script setup>
-import { computed, ref } from 'vue'
+<script setup lang="ts">
+import { computed, ref, type PropType } from 'vue'
 import { useScopedI18n } from '@/i18n/app'
+import { Download } from '@lucide/vue'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiDialog from '@/components/ui/UiDialog.vue'
+import UiRadio from '@/components/ui/UiRadio.vue'
+
+interface BatchExportRow {
+    address: string
+    jwt: string
+}
 
 const props = defineProps({
     show: {
@@ -8,7 +17,7 @@ const props = defineProps({
         default: false,
     },
     rows: {
-        type: Array,
+        type: Array as PropType<BatchExportRow[]>,
         default: () => [],
     },
 })
@@ -18,12 +27,12 @@ const { t } = useScopedI18n('views.admin.BatchExportModal')
 
 const modalShow = computed({
     get: () => props.show,
-    set: (value) => emit('update:show', value),
+    set: (value: boolean) => emit('update:show', value),
 })
 
 const mode = ref('spreadsheet')
 
-const quote = (value, spreadsheetSafe) => {
+const quote = (value: string, spreadsheetSafe: boolean): string => {
     let text = String(value)
     // Leading ' keeps spreadsheets from evaluating a cell (e.g. an =PREFIX address) as a formula.
     if (spreadsheetSafe) text = text.replace(/^[=+\-@\t\r]/, "'$&")
@@ -49,23 +58,27 @@ const download = () => {
 </script>
 
 <template>
-    <n-modal v-model:show="modalShow" preset="card" :title="t('title')"
-        style="width: min(560px, calc(100vw - 32px));">
-        <n-radio-group v-model:value="mode" name="batch-export-format">
-            <n-space vertical>
-                <n-radio value="spreadsheet">{{ t('spreadsheet') }}</n-radio>
-                <n-text depth="3">{{ t('spreadsheetTip') }}</n-text>
-                <n-radio value="raw">{{ t('raw') }}</n-radio>
-                <n-text depth="3">{{ t('rawTip') }}</n-text>
-            </n-space>
-        </n-radio-group>
-        <template #footer>
-            <n-space justify="end">
-                <n-button @click="modalShow = false">{{ t('close') }}</n-button>
-                <n-button type="primary" :disabled="!rows.length" @click="download">
-                    {{ t('download') }}
-                </n-button>
-            </n-space>
-        </template>
-    </n-modal>
+    <UiDialog v-model:show="modalShow" :title="t('title')" class="tw:max-w-[560px]">
+        <div role="radiogroup" class="tw:space-y-2.5">
+            <UiRadio v-model="mode" name="batch-export-format" value="spreadsheet" variant="card">
+                <div class="tw:space-y-1">
+                    <div class="tw:text-sm tw:font-medium tw:text-foreground">{{ t('spreadsheet') }}</div>
+                    <p class="tw:m-0 tw:text-xs tw:leading-relaxed tw:text-muted-foreground">{{ t('spreadsheetTip') }}</p>
+                </div>
+            </UiRadio>
+            <UiRadio v-model="mode" name="batch-export-format" value="raw" variant="card">
+                <div class="tw:space-y-1">
+                    <div class="tw:text-sm tw:font-medium tw:text-foreground">{{ t('raw') }}</div>
+                    <p class="tw:m-0 tw:text-xs tw:leading-relaxed tw:text-muted-foreground">{{ t('rawTip') }}</p>
+                </div>
+            </UiRadio>
+        </div>
+        <div class="tw:mt-5 tw:flex tw:flex-wrap tw:justify-end tw:gap-2">
+            <UiButton variant="outline" size="sm" class="tw:h-auto tw:min-h-8 tw:max-w-full tw:whitespace-normal tw:py-1.5 tw:text-center" @click="modalShow = false">{{ t('close') }}</UiButton>
+            <UiButton variant="brand" size="sm" class="tw:h-auto tw:min-h-8 tw:max-w-full tw:whitespace-normal tw:py-1.5 tw:text-center" :disabled="!rows.length" @click="download">
+                <Download class="tw:h-3.5 tw:w-3.5 tw:shrink-0" />
+                <span>{{ t('download') }}</span>
+            </UiButton>
+        </div>
+    </UiDialog>
 </template>

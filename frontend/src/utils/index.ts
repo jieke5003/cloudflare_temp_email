@@ -1,4 +1,4 @@
-import { getPathWithLocale } from '../i18n/utils'
+import { getPathWithLocale, resolveSupportedLocale, FALLBACK_LOCALE } from '../i18n/utils'
 
 export const hashPassword = async (password: string) => {
     // user crypto to hash password
@@ -8,13 +8,7 @@ export const hashPassword = async (password: string) => {
 }
 
 export const getRouterPathWithLang = (path: string, lang: string) => {
-    const normalizedLang = lang === 'en'
-        || lang === 'es'
-        || lang === 'pt-BR'
-        || lang === 'ja'
-        || lang === 'de'
-        ? lang
-        : 'zh';
+    const normalizedLang = resolveSupportedLocale(lang) || FALLBACK_LOCALE;
 
     return getPathWithLocale(path, normalizedLang);
 }
@@ -71,14 +65,35 @@ export const resolveExpiryPayload = (
     return { expiresAt: new Date(nowMs + seconds * 1000).toISOString() };
 };
 
-export const isAddressExpiredAt = (
+export const parseAddressExpiryMs = (
     expiresAt: string | null | undefined,
-    nowMs: number = Date.now(),
-): boolean => {
-    if (!expiresAt) return false;
+): number | null => {
+    if (!expiresAt) return null;
     const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(expiresAt)
         ? `${expiresAt.replace(' ', 'T')}Z`
         : expiresAt;
     const ts = Date.parse(normalized);
-    return Number.isFinite(ts) && ts <= nowMs;
+    return Number.isFinite(ts) ? ts : null;
+};
+
+export const isAddressExpiredAt = (
+    expiresAt: string | null | undefined,
+    nowMs: number = Date.now(),
+): boolean => {
+    const ts = parseAddressExpiryMs(expiresAt);
+    return ts !== null && ts <= nowMs;
+};
+
+export const getErrorMessage = (error: unknown, fallback = 'error'): string => {
+    if (error instanceof Error && error.message) return error.message;
+    if (
+        typeof error === 'object'
+        && error !== null
+        && 'message' in error
+        && typeof error.message === 'string'
+        && error.message
+    ) {
+        return error.message;
+    }
+    return fallback;
 };

@@ -9,32 +9,20 @@ test('create an address with a custom subdomain from the UI', async ({ page, req
     await page.getByRole('button', { name: 'Create Email Address' }).click();
 
     const name = `subui${Date.now()}`;
-    const createForm = page.locator('.n-tab-pane:visible form');
-    await createForm.locator('.n-input-group .n-input input').fill(name);
+    const createForm = page.getByTestId('register-form');
+    await createForm.getByTestId('register-address-name').locator('input').fill(name);
 
-    const domainSelect = createForm.locator('.n-input-group .n-select');
+    const domainSelect = createForm.getByTestId('register-domain-select').getByRole('combobox');
     await expect(domainSelect.locator('input')).toHaveCount(0);
 
-    const normalSubdomain = createForm.getByRole('radio', { name: 'Normal Domain' });
-    const randomSubdomain = createForm.getByRole('radio', { name: 'Use Random Subdomain' });
-    const customSubdomain = createForm.getByRole('radio', { name: 'Use Custom Subdomain' });
-
-    await expect(normalSubdomain).toBeChecked();
-    await createForm.getByText('Use Random Subdomain', { exact: true }).click();
-    await expect(normalSubdomain).not.toBeChecked();
-    await expect(randomSubdomain).toBeChecked();
-    await expect(customSubdomain).not.toBeChecked();
-
-    await createForm.getByText('Use Custom Subdomain', { exact: true }).click();
-    await expect(randomSubdomain).not.toBeChecked();
-    await expect(customSubdomain).toBeChecked();
-
-    await createForm.getByText('Use Random Subdomain', { exact: true }).click();
-    await expect(randomSubdomain).toBeChecked();
-    await expect(customSubdomain).not.toBeChecked();
-
-    await createForm.getByText('Use Custom Subdomain', { exact: true }).click();
-    await createForm.locator('.n-input-group:visible .n-input input').last().fill('team');
+    const subdomainMode = createForm.getByRole('combobox', { name: 'You can choose a domain from the dropdown list.' });
+    await expect(subdomainMode).toHaveText('Normal Domain');
+    for (const option of ['Use Random Subdomain', 'Use Custom Subdomain', 'Use Random Subdomain', 'Use Custom Subdomain']) {
+      await subdomainMode.click();
+      await createForm.getByRole('option', { name: option, exact: true }).click();
+      await expect(subdomainMode).toHaveText(option);
+    }
+    await createForm.getByTestId('custom-subdomain-input').locator('input').fill('team');
 
     await createForm.getByRole('button', { name: 'Create Email Address' }).click();
 

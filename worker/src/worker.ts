@@ -18,6 +18,7 @@ import { email } from './email';
 import { scheduled } from './scheduled';
 import { getPasswords, getBooleanValue, getDomains, checkIsAdmin, getEnvStringList } from './utils';
 import { checkAccessControl } from './ip_blacklist';
+import { timingSafeEqualStrings } from './utils/crypto';
 
 const API_PATHS = [
 	"/api/",
@@ -33,7 +34,15 @@ const app = new Hono<HonoCustomType>()
 //cors
 app.use('/*', cors());
 // error handler
-app.onError((err, c) => {
+app.onError(async (err, c) => {
+	if (err instanceof SyntaxError && c.req.bodyCache.text !== undefined) {
+		// Recheck the cached body so JSON errors in server data still return 500.
+		const invalidJson = await c.req.json().then(() => false, cause => cause instanceof SyntaxError);
+		if (invalidJson) {
+			console.warn("Invalid JSON body");
+			return c.json({ code: ErrorCode.INVALID_JSON, message: "Invalid JSON body" }, 400)
+		}
+	}
 	console.error(err)
 	return c.json({ code: ErrorCode.INTERNAL_SERVER_ERROR, message: `${err.name} ${err.message}` }, 500)
 })
@@ -65,7 +74,7 @@ app.use('/*', async (c, next) => {
 		&& passwords && passwords.length > 0
 	) {
 		const auth = c.req.raw.headers.get("x-custom-auth");
-		if (!auth || !passwords.includes(auth)) {
+		if (!auth || !passwords.some(p => timingSafeEqualStrings(p, auth))) {
 			return c.json({ code: ErrorCode.AUTH_SITE_PASSWORD_INVALID, message: msgs.CustomAuthPasswordMsg }, 401)
 		}
 	}
@@ -73,10 +82,12 @@ app.use('/*', async (c, next) => {
 	// rate limit for specific endpoints
 	if (
 		c.req.path.startsWith("/api/new_address")
+		|| c.req.path.startsWith("/api/address_login")
 		|| c.req.path.startsWith("/api/send_mail")
 		|| c.req.path.startsWith("/external/api/send_mail")
 		|| (c.req.path.startsWith("/user_api/address/") && c.req.path.endsWith("/send_mail"))
 		|| c.req.path.startsWith("/user_api/register")
+		|| c.req.path.startsWith("/user_api/login")
 		|| c.req.path.startsWith("/user_api/verify_code")
 		|| c.req.path.startsWith("/redeem_api/")
 	) {
@@ -166,6 +177,7 @@ app.use('/api/*', async (c, next) => {
 		return;
 	}
 	if (c.req.path.startsWith("/api/settings")
+		|| c.req.path === "/api/send_balance"
 		|| c.req.path.startsWith("/api/send_mail")
 	) {
 		const response = await checkoutUserRolePayload(c);
