@@ -44,7 +44,12 @@
 
 ### Corrections des bugs
 
+- fix: |Interface| Les résultats et la pagination des autorisations d’envoi suivent la dernière recherche validée. Sur mobile, le menu d’actions s’ouvre dès le premier appui.
+- fix: |Interface| Les états des autorisations d’envoi restent visibles et le total revient à zéro si la recherche ne donne aucun résultat.
+- fix: |Interface| Afficher les autorisations d’envoi révoquées avec un badge gris dans le panneau d’administration.
+- fix: |Interface| Le titre et le bouton de repli du panneau latéral restent visibles lors du défilement du menu d’administration sur ordinateur.
 - fix: |Interface| Lorsque la barre supérieure manque de place sur ordinateur, masquer d’abord les libellés d’état et de langue, puis ceux de la navigation principale en dernier.
+- fix: |Interface| Le message sélectionné ne masque plus la barre de navigation lors du défilement.
 - fix: |Interface| Adapter les choix uniques à la largeur disponible et éviter le retour à la ligne prématuré du filtre de courrier et le décalage de la barre latérale lors des changements de menu dans l’administration.
 - fix: |Interface| Rendre le bouton Appliquer du sélecteur de dates des statistiques d’administration entièrement accessible sur les écrans de faible hauteur.
 - fix: |Interface| Corriger la coupure des premières langues en haut du menu sur mobile.
